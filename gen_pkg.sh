@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # This script:
 # - Checks the current version
 # - Verifies all versions match and are newer
@@ -9,27 +9,27 @@
 
 cd "$(dirname "$0")"
 
-function download_compat {
-    if [[ "$AZ_CACHE" != "" ]]
+download_compat() {
+    if [ "$AZ_CACHE" != "" ]
     then
         download_id=$(echo "$2" | md5sum | sed 's/ .*//g')
-        if [[ -e "$AZ_CACHE/$3/$download_id" ]]
+        if [ -e "$AZ_CACHE/$3/$download_id" ]
         then
             echo "Cache hit: $AZ_CACHE/$3/$download_id"
             cp "$AZ_CACHE/$3/$download_id" "$1"
             return
-        elif [[ "$3" != "" ]]
+        elif [ "$3" != "" ]
         then
             rm -r "$AZ_CACHE/$3" 2> /dev/null
         fi
     fi
-    if [[ "$(which wget 2>/dev/null)" != "" ]]
+    if [ "$(which wget 2>/dev/null)" != "" ]
     then
         wget -qO "$1" "$2"
-    else [[ "$(which curl)" != "" ]]
+    else [ "$(which curl)" != "" ]
         curl -sL "$2" > "$1"
     fi
-    if [[ "$AZ_CACHE" != "" ]]
+    if [ "$AZ_CACHE" != "" ]
     then
         echo "Saving to: $AZ_CACHE/$3/$download_id"
         mkdir -p "$AZ_CACHE/$3/"
@@ -37,12 +37,12 @@ function download_compat {
     fi
 }
 
-function get_resource_version {
+get_resource_version() {
     curl -s --head https://github.com/"$1"/releases/latest | \
         grep -i '^location: ' | sed 's/.*tag\///g' | tr -d '\r'
 }
 
-if [[ "$1" == "--get-pyinstaller" ]]
+if [ "$1" = "--get-pyinstaller" ]
 then
     echo "Downloading pyinstaller..."
     pi_version=$(get_resource_version pyinstaller/pyinstaller)
@@ -55,7 +55,7 @@ then
         rm -r pyinstaller-*
     )
     exit 0
-elif [[ "$1" == "--gen-fingerprint" ]]
+elif [ "$1" = "--gen-fingerprint" ]
 then
     (
         get_resource_version pyinstaller/pyinstaller
@@ -73,13 +73,13 @@ iss_version=$(grep '^#define MyAppVersion' "Jellyfin MPV Shim.iss" | cut -d '"' 
 appdata_version=$(grep 'release version="' jellyfin_mpv_shim/integration/com.github.iwalton3.jellyfin-mpv-shim.appdata.xml | \
     head -n 1 | cut -d '"' -f 2)
 
-if [[ "$current_version" == "$constants_version" ]]
+if [ "$current_version" = "$constants_version" ]
 then
     echo "Warning: This version matches the current published version."
     echo "If you are building a release, the publish will not succeed."
 fi
 
-if [[ "$constants_version" != "$setup_version" || "$setup_version" != "$iss_version" || "$iss_version" != "$appdata_version" ]]
+if [ "$constants_version" != "$setup_version" ] || [ "$setup_version" != "$iss_version" ] || [ "$iss_version" != "$appdata_version" ]
 then
     echo "Error: The release does not have the same version numbers in all files!"
     echo "Please correct this before releasing!"
@@ -94,18 +94,18 @@ done
 
 # Download default-shader-pack
 update_shader_pack="no"
-if [[ ! -e "jellyfin_mpv_shim/default_shader_pack" ]]
+if [ ! -e "jellyfin_mpv_shim/default_shader_pack" ]
 then
     update_shader_pack="yes"
-elif [[ -e ".last_sp_version" ]]
+elif [ -e ".last_sp_version" ]
 then
-    if [[ "$(get_resource_version iwalton3/default-shader-pack)" != "$(cat .last_sp_version)" ]]
+    if [ "$(get_resource_version iwalton3/default-shader-pack)" != "$(cat .last_sp_version)" ]
     then
         update_shader_pack="yes"
     fi
 fi
 
-if [[ "$update_shader_pack" == "yes" ]]
+if [ "$update_shader_pack" = "yes" ]
 then
     echo "Downloading shaders..."
     sp_version=$(get_resource_version iwalton3/default-shader-pack)
@@ -123,16 +123,16 @@ then
 fi
 
 # Generate package
-if [[ "$1" == "--install" ]]
+if [ "$1" = "--install" ]
 then
-    if [[ "$(which sudo 2> /dev/null)" != "" && ! "$*" =~ "--local" ]]
+    if [ "$(which sudo 2> /dev/null)" != "" ] && ! echo "$*" | grep -q "\-\-local"
     then
         sudo pip3 install .[all]
     else
         pip3 install .[all]
     fi
 
-elif [[ "$1" != "--skip-build" ]]
+elif [ "$1" != "--skip-build" ]
 then
     rm -r build/ dist/ .eggs 2> /dev/null
     mkdir build/ dist/
